@@ -1,0 +1,39 @@
+--extra-index-url https://download.pytorch.org/whl/cu118
+# PyTorch (Phiên bản CUDA 11.8 để tương thích ngược với Driver 12090 của Cadence)
+# Nâng cấp lên v2.3.1 để ép cấu hình ghi đè nếu bản 2.3.0 cũ đã chứa cu121 mặc định.
+torch==2.3.1+cu118
+torchvision==0.18.1+cu118
+torchaudio==2.3.1+cu118
+
+# PyTorch Geometric (PyG) Core
+torch-geometric
+
+# Framework Huấn luyện và Quản lý cấu hình
+lightning>=2.0.0
+hydra-core>=1.3.2
+hydra-colorlog
+rootutils
+omegaconf
+python-dotenv
+
+# Xử lý Dữ liệu và Khoa học
+pandas
+numpy
+scikit-learn
+lmdb
+pyarrow
+h5py
+tqdm
+
+# Trực quan hóa và Logging
+matplotlib
+seaborn
+wandb           
+tensorboard     
+
+# Tiện ích bổ sung cho cấu trúc VN-EGNN
+scipy
+einops
+torchmetrics
+rdkit
+rich

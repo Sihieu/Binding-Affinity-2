@@ -1,0 +1,27 @@
+_target_: src.models.vnegnn.vnegnn_lba.VNEGNN_LBA
+
+node_features: 64
+edge_features: 16           # RBF-encoded distance (N_RBF=16, matches lba_dataset.N_RBF)
+hidden_features: 64
+out_features: 64
+num_layers: 4
+act:
+  _target_: torch.nn.SiLU
+  _partial_: true
+
+dropout: 0.3        # increased from 0.1 to reduce overfitting
+update_coords: True
+residual: True
+norm_coords: True
+norm_coors_scale_init: 0.01
+norm_feats: True
+initialization_gain: 1.0
+weight_share: False
+
+node_aggr:
+  _target_: hydra.utils.get_class
+  path: torch_geometric.nn.SumAggregation
+
+cord_aggr:
+  _target_: hydra.utils.get_class
+  path: torch_geometric.nn.MeanAggregation
