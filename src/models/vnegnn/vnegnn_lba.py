@@ -75,6 +75,7 @@ class VNEGNN_LBA(nn.Module):
         # MLP head: predict scalar Binding Affinity (pKd) from global node
         self.affinity_head = nn.Sequential(
             nn.Linear(out_features, hidden_features),
+            nn.BatchNorm1d(hidden_features), # Mới thêm: Giúp ổn định dữ liệu
             nn.Dropout(dropout),
             act(),
             nn.Linear(hidden_features, 1),

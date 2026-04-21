@@ -2,6 +2,8 @@ import logging
 import torch
 import torch.nn as nn
 from typing import Any
+import pandas as pd
+import matplotlib.pyplot as plt
 import lightning as pl
 from torchmetrics import MeanSquaredError, MeanAbsoluteError, PearsonCorrCoef
 
@@ -31,6 +33,13 @@ class LBAWrapper(pl.LightningModule):
         self.train_pearson = PearsonCorrCoef()
         self.val_pearson   = PearsonCorrCoef()
         self.test_pearson  = PearsonCorrCoef()
+
+        # Dictionary to store metrics for plotting and CSV later
+        self.history = {
+            'epoch': [],
+            'train_loss': [], 'train_mse': [], 'train_mae': [], 'train_pearson': [],
+            'val_loss': [], 'val_mse': [], 'val_mae': [], 'val_pearson': []
+        }
 
     # ──────────────────────────────────────────────────────────────────────────
     def step(self, batch: Any):
@@ -109,16 +118,73 @@ class LBAWrapper(pl.LightningModule):
         if self.trainer.sanity_checking:
             return
         m = self.trainer.callback_metrics
-        loss    = m.get("val/loss",    float('nan'))
-        mse     = m.get("val/mse",     float('nan'))
-        mae     = m.get("val/mae",     float('nan'))
-        pearson = m.get("val/pearson", float('nan'))
-        rmse    = float(mse) ** 0.5
+        
+        # Current valid metrics
+        v_loss    = float(m.get("val/loss",    float('nan')))
+        v_mse     = float(m.get("val/mse",     float('nan')))
+        v_mae     = float(m.get("val/mae",     float('nan')))
+        v_pearson = float(m.get("val/pearson", float('nan')))
+        v_rmse    = v_mse ** 0.5
+
+        # Current train metrics (from previous train epoch)
+        t_loss    = float(m.get("train/loss",    float('nan')))
+        t_mse     = float(m.get("train/mse",     float('nan')))
+        t_mae     = float(m.get("train/mae",     float('nan')))
+        t_pearson = float(m.get("train/pearson", float('nan')))
+
         log.info(
             f"[Val]   Epoch {self.current_epoch:>3d} | "
-            f"Loss={float(loss):.4f} | MSE={float(mse):.4f} | "
-            f"RMSE={rmse:.4f} | MAE={float(mae):.4f} | Pearson={float(pearson):.4f}"
+            f"Loss={v_loss:.4f} | MSE={v_mse:.4f} | "
+            f"RMSE={v_rmse:.4f} | MAE={v_mae:.4f} | Pearson={v_pearson:.4f}"
         )
+
+        # Store to history
+        self.history['epoch'].append(self.current_epoch)
+        self.history['train_loss'].append(t_loss)
+        self.history['train_mse'].append(t_mse)
+        self.history['train_mae'].append(t_mae)
+        self.history['train_pearson'].append(t_pearson)
+        
+        self.history['val_loss'].append(v_loss)
+        self.history['val_mse'].append(v_mse)
+        self.history['val_mae'].append(v_mae)
+        self.history['val_pearson'].append(v_pearson)
+
+        # Save table and plot automatically
+        self.save_plots_and_table()
+
+    def save_plots_and_table(self):
+        # 1. Save CSV
+        df = pd.DataFrame(self.history)
+        df.to_csv("training_metrics.csv", index=False)
+
+        # 2. Plot Curves
+        try:
+            epochs = self.history['epoch']
+            fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+
+            # Loss plot
+            ax1.plot(epochs, self.history['train_loss'], label='Train Loss', marker='o', markersize=4)
+            ax1.plot(epochs, self.history['val_loss'], label='Val Loss', marker='s', markersize=4)
+            ax1.set_title('Loss over Epochs')
+            ax1.set_xlabel('Epoch')
+            ax1.set_ylabel('MSE Loss')
+            ax1.legend()
+            ax1.grid(True, linestyle='--', alpha=0.6)
+
+            # Pearson plot
+            ax2.plot(epochs, self.history['val_pearson'], label='Val Pearson', color='green', marker='^', markersize=4)
+            ax2.set_title('Validation Pearson Correlation')
+            ax2.set_xlabel('Epoch')
+            ax2.set_ylabel('Pearson R')
+            ax2.legend()
+            ax2.grid(True, linestyle='--', alpha=0.6)
+
+            plt.tight_layout()
+            plt.savefig("training_curves.png", dpi=150)
+            plt.close(fig)
+        except Exception as e:
+            log.warning(f"Could not generate plots: {e}")
 
     # ──────────────────────────────────────────────────────────────────────────
     def test_step(self, batch: Any, batch_idx: int):

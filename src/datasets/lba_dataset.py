@@ -92,7 +92,7 @@ class LBADataset(InMemoryDataset):
         self,
         root: Path,
         label: Literal["train", "val", "test"],
-        radius: float = 8.0,
+        radius: float = 5.0,
         force_reload: bool = False,
     ):
         self.label  = label
@@ -223,7 +223,7 @@ class LBADataModule(pl.LightningDataModule):
     def __init__(
         self,
         root: str,
-        radius: float = 8.0,
+        radius: float = 5.0,
         batch_size: int = 16,
         num_workers: int = 0,
         pin_memory: bool = True,
